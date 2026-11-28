@@ -63,6 +63,29 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const currentUrl = window.location.origin + window.location.pathname;
+    const absoluteOgImage = `${window.location.origin}/og-image.jpg`;
+
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical && (!canonical.href || canonical.getAttribute('href')?.startsWith('/'))) {
+      canonical.href = currentUrl;
+    }
+
+    const ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (ogUrl && (!ogUrl.content || ogUrl.content.startsWith('/'))) {
+      ogUrl.content = currentUrl;
+    }
+
+    const ogImg = document.querySelector<HTMLMetaElement>('meta[property="og:image"]');
+    if (ogImg && ogImg.content.startsWith('/')) {
+      ogImg.content = absoluteOgImage;
+    }
+
+    const twImg = document.querySelector<HTMLMetaElement>('meta[name="twitter:image"]');
+    if (twImg && twImg.content.startsWith('/')) {
+      twImg.content = absoluteOgImage;
+    }
+
     return () => {
       clearTransitionTimer();
     };
