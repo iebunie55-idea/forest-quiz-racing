@@ -1,0 +1,6 @@
+{
+  "name": "숲속 상식 탐험 퀴즈",
+  "description": "한국사 인물, 나라의 수도, 사자성어 3개 트랙을 달리며 장애물을 피하고 정답 게이트를 돌파하는 숲속 상식 레이싱 퀴즈 게임",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

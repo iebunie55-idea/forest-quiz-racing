@@ -1,0 +1,2391 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+
+// ============================================================================
+// 1. 퀴즈 문제 데이터 (총 30문제: 주제별 기초 4, 보통 4, 심화 2)
+// ============================================================================
+const QUIZ_QUESTIONS = [
+  // -------------------- [주제 1: 한국사 인물 (10문제)] --------------------
+  {
+    id: 'history-01',
+    category: '한국사 인물',
+    difficulty: '기초',
+    question: '훈민정음을 창제하여 백성들이 쉽게 글을 읽고 쓸 수 있게 한 조선의 왕은 누구일까요?',
+    options: ['태조 이성계', '세종대왕', '정조', '고종'],
+    answer: 2,
+    hint: '조선의 제4대 왕으로, 측우기와 해시계 발명도 이끌었어요.',
+    explanation: '세종대왕은 1443년 훈민정음을 창제하고 1446년에 반포했습니다.'
+  },
+  {
+    id: 'history-02',
+    category: '한국사 인물',
+    difficulty: '기초',
+    question: '임진왜란 때 거북선을 앞세워 한산도 대첩 등에서 큰 승리를 거둔 장군은 누구일까요?',
+    options: ['강감찬', '을지문덕', '이순신', '김유신'],
+    answer: 3,
+    hint: '충무공이라는 시호로 불리며, 명량 해전에서도 승리했어요.',
+    explanation: '이순신 장군은 임진왜란 당시 조선 수군을 이끌고 나라를 지켰습니다.'
+  },
+  {
+    id: 'history-03',
+    category: '한국사 인물',
+    difficulty: '기초',
+    question: '일제강점기 천안 아우내 장터에서 만세 운동을 주도한 독립운동가는 누구일까요?',
+    options: ['유관순', '신사임당', '허난설헌', '선덕여왕'],
+    answer: 1,
+    hint: '이화학당에 다니던 학생으로, 3·1 운동의 상징적인 인물이에요.',
+    explanation: '유관순 열사는 1919년 3·1 운동 당시 고향에서 만세 시위를 이끌었습니다.'
+  },
+  {
+    id: 'history-04',
+    category: '한국사 인물',
+    difficulty: '기초',
+    question: '고구려의 장군으로, 살수에서 수나라의 대군을 크게 물리친 인물은 누구일까요?',
+    options: ['연개소문', '광개토대왕', '을지문덕', '장보고'],
+    answer: 3,
+    hint: '수나라 장수 우중문에게 지혜로운 시를 보내기도 했어요.',
+    explanation: '을지문덕 장군은 612년 살수대첩에서 수나라 군대를 크게 격파했습니다.'
+  },
+  {
+    id: 'history-05',
+    category: '한국사 인물',
+    difficulty: '보통',
+    question: '노비 출신이었으나 뛰어난 손재주로 자격루, 앙부일구 등을 만든 조선의 과학자는 누구일까요?',
+    options: ['허준', '장영실', '정약용', '홍대용'],
+    answer: 2,
+    hint: '세종대왕의 발탁을 받아 조선의 과학 기술을 크게 발전시켰어요.',
+    explanation: '장영실은 물시계인 자격루와 해시계인 앙부일구, 측우기 제작에 참여했습니다.'
+  },
+  {
+    id: 'history-06',
+    category: '한국사 인물',
+    difficulty: '보통',
+    question: '거란의 3차 침입 때 귀주에서 적군을 크게 물리친 고려의 장군은 누구일까요?',
+    options: ['서희', '윤관', '최무선', '강감찬'],
+    answer: 4,
+    hint: '이 승리를 역사에서는 귀주 대첩이라고 불러요.',
+    explanation: '강감찬 장군은 1019년 귀주 대첩에서 거란군을 물리쳐 고려를 지켰습니다.'
+  },
+  {
+    id: 'history-07',
+    category: '한국사 인물',
+    difficulty: '보통',
+    question: '1909년 중국 하얼빈역에서 침략의 원흉 이토 히로부미를 처단한 독립운동가는 누구일까요?',
+    options: ['안중근', '윤봉길', '이봉창', '김구'],
+    answer: 1,
+    hint: '단지동맹을 맺어 왼손 약지 첫마디를 자르며 독립을 맹세했어요.',
+    explanation: '안중근 의사는 하얼빈에서 이토 히로부미를 저격해 한국의 독립 의지를 세계에 알렸습니다.'
+  },
+  {
+    id: 'history-08',
+    category: '한국사 인물',
+    difficulty: '보통',
+    question: '조선 후기 백성들을 치료하기 위해 의학 백과사전인 동의보감을 편찬한 의사는 누구일까요?',
+    options: ['이제마', '허준', '지석영', '박지원'],
+    answer: 2,
+    hint: '선조와 광해군 시대에 활동한 어의(임금의 주치의)예요.',
+    explanation: '허준은 우리나라 풍토와 체질에 맞는 의학서인 동의보감을 완성했습니다.'
+  },
+  {
+    id: 'history-09',
+    category: '한국사 인물',
+    difficulty: '심화',
+    question: '조선 후기 실학자로 거중기를 설계하여 수원 화성 축조에 큰 공을 세운 인물은 누구일까요?',
+    options: ['이익', '유형원', '정약용', '김정희'],
+    answer: 3,
+    hint: '목민심서와 경세유표 등 많은 책을 남긴 실학의 집대성자예요.',
+    explanation: '다산 정약용은 도르래의 원리를 이용한 거중기를 고안해 수원 화성을 효율적으로 쌓게 했습니다.'
+  },
+  {
+    id: 'history-10',
+    category: '한국사 인물',
+    difficulty: '심화',
+    question: '일제강점기 민족의 역사를 연구하며 조선상고사를 저술하고 역사란 아와 비아의 투쟁이라 말한 학자는 누구일까요?',
+    options: ['주시경', '박은식', '신채호', '최현배'],
+    answer: 3,
+    hint: '호는 단재이며, 의열단의 조선혁명선언도 작성했어요.',
+    explanation: '단재 신채호는 민족주의 역사학자로서 일제의 식민사관에 맞서 한국 고대사를 연구했습니다.'
+  },
+
+  // -------------------- [주제 2: 나라의 수도 (10문제)] --------------------
+  {
+    id: 'capital-01',
+    category: '나라의 수도',
+    difficulty: '기초',
+    question: '이웃 나라 일본의 수도는 어디일까요?',
+    options: ['오사카', '도쿄', '교토', '삿포로'],
+    answer: 2,
+    hint: '혼슈 지방의 동쪽에 위치한 일본 최대의 도시예요.',
+    explanation: '일본의 수도는 도쿄입니다. 오사카와 교토는 일본의 주요 도시이지만 수도는 아닙니다.'
+  },
+  {
+    id: 'capital-02',
+    category: '나라의 수도',
+    difficulty: '기초',
+    question: '에펠탑과 루브르 박물관으로 유명한 프랑스의 수도는 어디일까요?',
+    options: ['리옹', '마르세유', '니스', '파리'],
+    answer: 4,
+    hint: '센강이 흐르며 예술과 패션의 도시로 잘 알려져 있어요.',
+    explanation: '프랑스의 수도는 파리입니다.'
+  },
+  {
+    id: 'capital-03',
+    category: '나라의 수도',
+    difficulty: '기초',
+    question: '자유의 여신상이 있는 뉴욕이 아니라, 백악관이 위치한 미국의 수도는 어디일까요?',
+    options: ['워싱턴 D.C.', '뉴욕', '로스앤젤레스', '시카고'],
+    answer: 1,
+    hint: '미국 초대 대통령의 이름에서 유래한 도시예요.',
+    explanation: '미국의 수도는 워싱턴 D.C.입니다. 뉴욕은 최대 경제 도시이지만 수도가 아닙니다.'
+  },
+  {
+    id: 'capital-04',
+    category: '나라의 수도',
+    difficulty: '기초',
+    question: '빅벤과 버킹엄 궁전이 있는 영국의 수도는 어디일까요?',
+    options: ['맨체스터', '리버풀', '런던', '에든버러'],
+    answer: 3,
+    hint: '템스강을 끼고 발달한 영국의 중심 도시예요.',
+    explanation: '영국의 수도는 런던입니다.'
+  },
+  {
+    id: 'capital-05',
+    category: '나라의 수도',
+    difficulty: '보통',
+    question: '오페라 하우스로 유명한 시드니가 아닌, 오스트레일리아(호주)의 실제 수도는 어디일까요?',
+    options: ['시드니', '멜버른', '브리즈번', '캔버라'],
+    answer: 4,
+    hint: '시드니와 멜버른의 수도 유치 경쟁을 해결하기 위해 만든 계획도시예요.',
+    explanation: '오스트레일리아의 수도는 캔버라입니다.'
+  },
+  {
+    id: 'capital-06',
+    category: '나라의 수도',
+    difficulty: '보통',
+    question: '단풍잎 국기로 잘 알려진 북아메리카 국가 캐나다의 수도는 어디일까요?',
+    options: ['토론토', '밴쿠버', '오타와', '몬트리올'],
+    answer: 3,
+    hint: '온타리오주 동부에 있는 정치와 행정의 중심지예요.',
+    explanation: '캐나다의 수도는 오타와입니다. 토론토와 밴쿠버는 캐나다의 대표적인 대도시입니다.'
+  },
+  {
+    id: 'capital-07',
+    category: '나라의 수도',
+    difficulty: '보통',
+    question: '콜로세움 유적이 남아 있으며 반도 국가인 이탈리아의 수도는 어디일까요?',
+    options: ['밀라노', '로마', '베네치아', '나폴리'],
+    answer: 2,
+    hint: '모든 길은 이곳으로 통한다는 속담이 있어요.',
+    explanation: '이탈리아의 수도는 로마입니다.'
+  },
+  {
+    id: 'capital-08',
+    category: '나라의 수도',
+    difficulty: '보통',
+    question: '피라미드와 스핑크스 유적으로 유명한 아프리카 북동부 나라 이집트의 수도는 어디일까요?',
+    options: ['카이로', '알렉산드리아', '룩소르', '카사블랑카'],
+    answer: 1,
+    hint: '나일강 하류에 위치한 아랍권 최대의 도시 중 하나예요.',
+    explanation: '이집트의 수도는 카이로입니다.'
+  },
+  {
+    id: 'capital-09',
+    category: '나라의 수도',
+    difficulty: '심화',
+    question: '삼바 축제와 리우데자네이루가 유명하지만, 내륙에 새로 건설된 브라질의 수도는 어디일까요?',
+    options: ['상파울루', '리우데자네이루', '브라질리아', '살바도르'],
+    answer: 3,
+    hint: '나라 이름과 매우 비슷한 이름을 가진 계획도시예요.',
+    explanation: '브라질은 국토의 균형 발전을 위해 1960년 수도를 브라질리아로 옮겼습니다.'
+  },
+  {
+    id: 'capital-10',
+    category: '나라의 수도',
+    difficulty: '심화',
+    question: '알프스 산맥과 시계 산업으로 유명한 중립국 스위스의 실질적인 수도는 어디일까요?',
+    options: ['취리히', '제네바', '바젤', '베른'],
+    answer: 4,
+    hint: '도시 이름이 독일어로 곰을 뜻하는 단어에서 유래했어요.',
+    explanation: '스위스의 연방 의회와 정부가 위치한 수도는 베른입니다. 취리히는 경제 중심지입니다.'
+  },
+
+  // -------------------- [주제 3: 사자성어 (10문제)] --------------------
+  {
+    id: 'idiom-01',
+    category: '사자성어',
+    difficulty: '기초',
+    question: '한 번의 행동으로 두 가지 이익을 동시에 얻는다는 뜻을 가진 사자성어는 무엇일까요?',
+    options: ['일석이조', '작심삼일', '동문서답', '유비무환'],
+    answer: 1,
+    hint: '돌 하나를 던져 새 두 마리를 잡는다는 뜻이에요.',
+    explanation: '일석이조(一石二鳥)는 돌 한 개로 새 두 마리를 잡는다는 뜻으로, 동시에 두 가지 이득을 얻음을 이릅니다.'
+  },
+  {
+    id: 'idiom-02',
+    category: '사자성어',
+    difficulty: '기초',
+    question: '마음먹은 지 사흘을 넘기지 못한다는 뜻으로, 결심이 쉽게 흐지부지됨을 이르는 사자성어는 무엇일까요?',
+    options: ['금상첨화', '작심삼일', '역지사지', '진퇴양난'],
+    answer: 2,
+    hint: '새해 계획을 세웠지만 3일 만에 포기할 때 자주 써요.',
+    explanation: '작심삼일(作心三日)은 단단히 먹은 마음이 사흘을 가지 못한다는 뜻입니다.'
+  },
+  {
+    id: 'idiom-03',
+    category: '사자성어',
+    difficulty: '기초',
+    question: '서로 처지를 바꾸어 생각해 본다는 뜻으로, 상대방을 이해하려는 태도를 나타내는 사자성어는 무엇일까요?',
+    options: ['오비이락', '설상가상', '역지사지', '과유불급'],
+    answer: 3,
+    hint: '내가 상대방의 자리에 서서 생각해 본다는 의미예요.',
+    explanation: '역지사지(易地思之)는 처지를 바꾸어 생각한다는 뜻으로, 타인을 배려할 때 쓰입니다.'
+  },
+  {
+    id: 'idiom-04',
+    category: '사자성어',
+    difficulty: '기초',
+    question: '미리 준비가 되어 있으면 나중에 근심할 일이 없다는 뜻의 사자성어는 무엇일까요?',
+    options: ['사필귀정', '자업자득', '유비무환', '동고동락'],
+    answer: 3,
+    hint: '시험 공부를 미리 해 두거나 우산을 미리 챙길 때 어울려요.',
+    explanation: '유비무환(有備無患)은 준비가 있으면 근심이 없다는 뜻입니다.'
+  },
+  {
+    id: 'idiom-05',
+    category: '사자성어',
+    difficulty: '보통',
+    question: '좋은 일 위에 또 좋은 일이 겹쳐서 더욱 좋아짐을 이르는 사자성어는 무엇일까요?',
+    options: ['설상가상', '금상첨화', '점입가경', '다다익선'],
+    answer: 2,
+    hint: '아름다운 비단 위에 꽃을 더한다는 뜻을 가지고 있어요.',
+    explanation: '금상첨화(錦上添花)는 비단 위에 꽃을 더한다는 뜻으로, 좋은 일에 또 좋은 일이 더해짐을 말합니다.'
+  },
+  {
+    id: 'idiom-06',
+    category: '사자성어',
+    difficulty: '보통',
+    question: '지나친 것은 미치지 못한 것과 같다는 뜻으로, 정도를 지나치지 않는 중용의 중요성을 강조한 사자성어는 무엇일까요?',
+    options: ['과유불급', '용두사미', '호시탐탐', '십시일반'],
+    answer: 1,
+    hint: '무엇이든 너무 넘치면 오히려 부족한 것과 다를 바 없다는 말이에요.',
+    explanation: '과유불급(過猶不及)은 정도를 지나침은 미치지 못함과 같다는 뜻입니다.'
+  },
+  {
+    id: 'idiom-07',
+    category: '사자성어',
+    difficulty: '보통',
+    question: '어려운 일이나 불행한 일이 겹쳐서 일어남을 비유하는 사자성어는 무엇일까요?',
+    options: ['풍전등화', '설상가상', '일취월장', '고진감래'],
+    answer: 2,
+    hint: '눈이 내린 위에 서리까지 덮인다는 뜻이에요.',
+    explanation: '설상가상(雪上加霜)은 눈 위에 서리가 더한다는 뜻으로, 난처한 일이 거듭됨을 이릅니다.'
+  },
+  {
+    id: 'idiom-08',
+    category: '사자성어',
+    difficulty: '보통',
+    question: '날마다 달마다 끊임없이 발전하고 성장한다는 뜻의 사자성어는 무엇일까요?',
+    options: ['일취월장', '주마간산', '청출어람', '새옹지마'],
+    answer: 1,
+    hint: '공부나 운동 실력이 하루가 다르게 쑥쑥 자랄 때 사용해요.',
+    explanation: '일취월장(日就月將)은 날로 달로 나아가고 발전한다는 뜻입니다.'
+  },
+  {
+    id: 'idiom-09',
+    category: '사자성어',
+    difficulty: '심화',
+    question: '제자가 스승보다 더 나아짐을 비유할 때 사용하는 사자성어는 무엇일까요?',
+    options: ['동문수학', '청출어람', '교학상장', '온고지신'],
+    answer: 2,
+    hint: '푸른색은 쪽이라는 풀에서 나왔지만 쪽빛보다 더 푸르다는 말에서 유래했어요.',
+    explanation: '청출어람(靑出於藍)은 제자가 스승보다 뛰어난 실력을 갖추게 됨을 비유하는 말입니다.'
+  },
+  {
+    id: 'idiom-10',
+    category: '사자성어',
+    difficulty: '심화',
+    question: '옛것을 익히고 그것을 미루어 새것을 안다는 뜻의 사자성어는 무엇일까요?',
+    options: ['온고지신', '학수고대', '괄목상대', '결초보은'],
+    answer: 1,
+    hint: '공자의 논어에 나오는 말로, 역사와 전통을 배우는 이유와도 맞닿아 있어요.',
+    explanation: '온고지신(溫故知新)은 옛 지식을 잘 익혀 새로운 지식을 깨닫는다는 뜻입니다.'
+  }
+];
+
+// 주제 정보 메타데이터
+const CATEGORIES = [
+  {
+    id: '한국사 인물',
+    title: '한국사 인물',
+    description: '역사 속 위대한 인물을 만나 보세요.',
+    questionCount: 10
+  },
+  {
+    id: '나라의 수도',
+    title: '나라의 수도',
+    description: '세계 여러 나라를 여행해 보세요.',
+    questionCount: 10
+  },
+  {
+    id: '사자성어',
+    title: '사자성어',
+    description: '네 글자에 담긴 지혜를 찾아보세요.',
+    questionCount: 10
+  }
+];
+
+// ============================================================================
+// 2. localStorage 데이터 관리 유틸리티 (예외 처리 및 데이터 무결성 검증 포함)
+// ============================================================================
+const STORAGE_KEYS = {
+  BEST_SCORE: 'forestQuiz_bestScore',
+  BEST_COMBO: 'forestQuiz_bestCombo',
+  WRONG_ANSWERS: 'forestQuiz_wrongAnswers'
+};
+
+// 유효한 문제 ID 집합 (존재하지 않는 ID 필터링용)
+const VALID_QUESTION_IDS = new Set(QUIZ_QUESTIONS.map((q) => q.id));
+
+/**
+ * localStorage에서 초기 학습 기록을 안전하게 불러옵니다.
+ */
+function loadInitialStorageData() {
+  let bestScore = 0;
+  let bestCombo = 0;
+  let wrongAnswers = [];
+
+  try {
+    const rawScore = window.localStorage.getItem(STORAGE_KEYS.BEST_SCORE);
+    if (rawScore !== null) {
+      const parsedScore = parseInt(rawScore, 10);
+      if (!Number.isNaN(parsedScore) && parsedScore >= 0 && parsedScore <= 100) {
+        bestScore = parsedScore;
+      }
+    }
+
+    const rawCombo = window.localStorage.getItem(STORAGE_KEYS.BEST_COMBO);
+    if (rawCombo !== null) {
+      const parsedCombo = parseInt(rawCombo, 10);
+      if (!Number.isNaN(parsedCombo) && parsedCombo >= 0 && parsedCombo <= 10) {
+        bestCombo = parsedCombo;
+      }
+    }
+
+    const rawWrong = window.localStorage.getItem(STORAGE_KEYS.WRONG_ANSWERS);
+    if (rawWrong !== null) {
+      const parsedWrong = JSON.parse(rawWrong);
+      if (Array.isArray(parsedWrong)) {
+        // 중복 제거 및 실제 존재하는 문제 ID만 유지
+        const uniqueValidIds = Array.from(
+          new Set(
+            parsedWrong.filter(
+              (id) => typeof id === 'string' && VALID_QUESTION_IDS.has(id)
+            )
+          )
+        );
+        wrongAnswers = uniqueValidIds;
+      }
+    }
+  } catch (error) {
+    // 브라우저 저장소 접근 차단 또는 파싱 오류 시 기본값 유지
+    console.warn('저장된 학습 데이터를 불러오는 중 오류가 발생하여 기본값을 사용합니다.', error);
+  }
+
+  return { bestScore, bestCombo, wrongAnswers };
+}
+
+/**
+ * localStorage에 값을 안전하게 저장합니다.
+ */
+function safeSetItem(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (error) {
+    console.warn('데이터 저장에 실패했습니다. 현재 세션에서만 기록이 유지됩니다.', error);
+  }
+}
+
+// ============================================================================
+// 3. 핵심 퀴즈 로직 유틸리티 함수
+// ============================================================================
+
+/**
+ * 점수에 따른 격려 문구를 반환합니다.
+ */
+function getEncouragementMessage(score) {
+  if (score === 100) return '완벽한 숲속 탐험가!';
+  if (score >= 80) return '훌륭한 상식 탐험가!';
+  if (score >= 60) return '꾸준히 성장하는 탐험가!';
+  return '다시 도전하면 더 성장할 수 있어요!';
+}
+
+/**
+ * 난이도에 따른 배지 스타일을 반환합니다.
+ */
+function getDifficultyBadgeStyle(difficulty) {
+  switch (difficulty) {
+    case '기초':
+      return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+    case '보통':
+      return 'bg-teal-100 text-teal-800 border-teal-200';
+    case '심화':
+      return 'bg-amber-100 text-amber-800 border-amber-200';
+    default:
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+  }
+}
+
+// ============================================================================
+// 4. SVG 아이콘 컴포넌트 (이모지 대신 깔끔한 자연·탐험 테마 SVG 사용)
+// ============================================================================
+
+function ForestLogoIcon({ className = 'w-8 h-8' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 36 36"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <rect width="36" height="36" rx="10" fill="#D1FAE5" />
+      <path
+        d="M18 6L10 17H14.5L9 25H27L21.5 17H26L18 6Z"
+        fill="#059669"
+      />
+      <rect x="16.2" y="25" width="3.6" height="5" rx="1" fill="#064E3B" />
+    </svg>
+  );
+}
+
+function CategoryIcon({ categoryId, className = 'w-8 h-8' }) {
+  if (categoryId === '한국사 인물') {
+    // 전통 갓/두루마리 상징 아이콘
+    return (
+      <svg
+        className={className}
+        viewBox="0 0 32 32"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M9 6H23C24.1046 6 25 6.89543 25 8V24C25 25.1046 24.1046 26 23 26H9C7.89543 26 7 25.1046 7 24V8C7 6.89543 7.89543 6 9 6Z"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M11 11H21M11 16H21M11 21H17"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (categoryId === '나라의 수도') {
+    // 지구본/나침반 상징 아이콘
+    return (
+      <svg
+        className={className}
+        viewBox="0 0 32 32"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <circle
+          cx="16"
+          cy="16"
+          r="10"
+          stroke="currentColor"
+          strokeWidth="2.2"
+        />
+        <ellipse
+          cx="16"
+          cy="16"
+          rx="4.5"
+          ry="10"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path
+          d="M6.5 16H25.5"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  // 사자성어: 펼쳐진 책과 나뭇잎 아이콘
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M16 9C13.5 7.2 9.5 7 6 8V23C9.5 22 13.5 22.2 16 24C18.5 22.2 22.5 22 26 23V8C22.5 7 18.5 7.2 16 9Z"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16 9V24"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function LightbulbIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 18h6" />
+      <path d="M10 22h4" />
+      <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+    </svg>
+  );
+}
+
+function CheckCircleIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function AlertCircleIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+  );
+}
+
+function LeafDecoration() {
+  return (
+    <svg
+      className="w-24 h-24 text-emerald-600/10 pointer-events-none select-none"
+      viewBox="0 0 64 64"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M54 10C34 10 14 22 10 54C42 50 54 30 54 10ZM18 46C23 35 33 25 46 18C39 31 29 41 18 46Z" />
+    </svg>
+  );
+}
+
+/**
+ * 실시간 60fps 연속 트랙 주행 + 장애물 회피 + 4차선 퀴즈 게이트 돌파 레이싱 게임 컴포넌트
+ * - HTML5 Canvas를 사용해 굽이치는 숲속 서킷 트랙, 다가오는 통나무/바위 장애물, 4개의 정답 게이트를 실시간 렌더링합니다.
+ * - 키보드 좌/우 화살표(← → 또는 A/D)로 차선을 변경해 장애물을 피하고 정답 게이트로 돌진합니다.
+ */
+function ArcadeGateRacingTrack({
+  options,
+  correctAnswer,
+  selectedLane,
+  onSelectLane,
+  onPassGate,
+  isAnswerLocked,
+  combo,
+  currentIndex,
+  totalQuestions
+}) {
+  const canvasRef = useRef(null);
+  const containerRef = useRef(null);
+
+  // React UI 동기화용 상태
+  const [activeLane, setActiveLane] = useState(2);
+  const [isPausedForRead, setIsPausedForRead] = useState(false);
+  const [obstacleNotice, setObstacleNotice] = useState('');
+
+  // 60fps 애니메이션 루프 내부에서 참조하는 실시간 물리 상태 Ref
+  const gameStateRef = useRef({
+    lane: 2,              // 목표 차선 (1 ~ 4)
+    visualLane: 2,        // 부드러운 차선 이동 보간값 (1.0 ~ 4.0)
+    roadScroll: 0,        // 아스팔트 노면 및 연석 스크롤 거리
+    trackTime: 0,         // 트랙 커브(코너링) 주기 계산용 누적 시간
+    gateZ: 0,             // 퀴즈 게이트 접근 진행도 (0: 멀리 ~ 1: 카트 충돌 통과)
+    obstacles: [],        // 현재 트랙 위 장애물 배열 [{ lane, z, type, hit }]
+    stumbleTimer: 0,      // 장애물 충돌 시 차체 흔들림 타이머
+    boostTimer: 0,        // 부스터 발동 타이머
+    gateTriggered: false  // 이번 문제 게이트 통과 판정 완료 여부
+  });
+
+  // 최신 props를 애니메이션 루프에서 안전하게 읽기 위한 Ref
+  const latestPropsRef = useRef({
+    options,
+    correctAnswer,
+    selectedLane,
+    onPassGate,
+    isAnswerLocked,
+    isPausedForRead,
+    combo,
+    currentIndex,
+    totalQuestions
+  });
+  latestPropsRef.current = {
+    options,
+    correctAnswer,
+    selectedLane,
+    onPassGate,
+    isAnswerLocked,
+    isPausedForRead,
+    combo,
+    currentIndex,
+    totalQuestions
+  };
+
+  // 문제가 바뀔 때마다 다음 구간 게이트와 새로운 장애물 배치를 생성 (트랙 주행은 끊기지 않고 계속됨)
+  useEffect(() => {
+    const state = gameStateRef.current;
+    state.gateZ = 0;
+    state.gateTriggered = false;
+    setIsPausedForRead(false);
+    setObstacleNotice('');
+
+    // 현재 차선을 피해서 2개의 장애물(통나무, 바위)을 트랙 앞쪽에 배치
+    const allLanes = [1, 2, 3, 4];
+    const availableLanes = allLanes.filter((l) => l !== state.lane);
+    const shuffled = availableLanes.sort(() => Math.random() - 0.5);
+
+    state.obstacles = [
+      { lane: shuffled[0], z: 0.25, type: 'log', hit: false },
+      { lane: shuffled[1], z: 0.58, type: 'rock', hit: false }
+    ];
+  }, [currentIndex]);
+
+  // 정답/오답 판정 직후 부스터 또는 충돌 효과 적용
+  useEffect(() => {
+    if (selectedLane !== null) {
+      if (selectedLane === correctAnswer) {
+        gameStateRef.current.boostTimer = 1.0;
+      } else {
+        gameStateRef.current.stumbleTimer = 0.8;
+      }
+    }
+  }, [selectedLane, correctAnswer]);
+
+  // 차선 변경 헬퍼
+  const changeLane = useCallback((nextLane) => {
+    const clamped = Math.max(1, Math.min(4, nextLane));
+    gameStateRef.current.lane = clamped;
+    setActiveLane(clamped);
+  }, []);
+
+  // 키보드 조작 (좌/우 방향키로 장애물 회피 및 차선 조준, Space/Enter로 즉시 부스터 돌파, 1~4 키 지원)
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (latestPropsRef.current.isAnswerLocked) return;
+
+      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
+        event.preventDefault();
+        changeLane(gameStateRef.current.lane - 1);
+      } else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
+        event.preventDefault();
+        changeLane(gameStateRef.current.lane + 1);
+      } else if (event.key === ' ' || event.key === 'Enter') {
+        if (document.activeElement?.tagName !== 'BUTTON') {
+          event.preventDefault();
+          if (!gameStateRef.current.gateTriggered) {
+            gameStateRef.current.gateZ = 1;
+            gameStateRef.current.gateTriggered = true;
+            latestPropsRef.current.onPassGate(gameStateRef.current.lane);
+          }
+        }
+      } else if (['1', '2', '3', '4'].includes(event.key)) {
+        const laneNum = Number(event.key);
+        changeLane(laneNum);
+        if (!gameStateRef.current.gateTriggered) {
+          gameStateRef.current.gateZ = 1;
+          gameStateRef.current.gateTriggered = true;
+          latestPropsRef.current.onPassGate(laneNum);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [changeLane]);
+
+  // Canvas 반응형 크기 조절
+  useEffect(() => {
+    const updateCanvasSize = () => {
+      const canvas = canvasRef.current;
+      const container = containerRef.current;
+      if (!canvas || !container) return;
+
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.floor((rect.width < 640 ? 310 : 350) * dpr);
+    };
+
+    updateCanvasSize();
+    window.addEventListener('resize', updateCanvasSize);
+    return () => window.removeEventListener('resize', updateCanvasSize);
+  }, []);
+
+  // 60fps 실시간 트랙 주행 & 렌더링 메인 루프
+  useEffect(() => {
+    let animationFrameId;
+    let lastTimestamp = performance.now();
+
+    const renderLoop = (now) => {
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      const canvas = canvasRef.current;
+      if (!canvas) {
+        animationFrameId = window.requestAnimationFrame(renderLoop);
+        return;
+      }
+
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const props = latestPropsRef.current;
+      const state = gameStateRef.current;
+
+      // 1. 물리 및 트랙 진행 업데이트
+      const isPaused = props.isPausedForRead && !props.isAnswerLocked;
+      // 콤보가 높거나 부스터 중일 때 더 빠른 속도감 연출
+      const baseSpeed = isPaused
+        ? 0
+        : state.stumbleTimer > 0
+        ? 0.45
+        : state.boostTimer > 0 || props.combo >= 2
+        ? 1.45
+        : 1.0;
+
+      if (!isPaused) {
+        state.trackTime += dt * baseSpeed;
+        state.roadScroll = (state.roadScroll + dt * 520 * baseSpeed) % 120;
+
+        // 게이트 전진 (잠금 상태가 아닐 때만 게이트 접근 진행)
+        if (!props.isAnswerLocked && !state.gateTriggered) {
+          // 약 10초 주기로 게이트가 다가오도록 속도 조절 (장애물 회피 + 문제 읽기 충분한 시간)
+          const gateSpeed = state.stumbleTimer > 0 ? 0.055 : 0.095;
+          state.gateZ += dt * gateSpeed;
+
+          // 장애물 이동 및 충돌 판정
+          state.obstacles.forEach((obs) => {
+            obs.z += dt * 0.28 * baseSpeed;
+            // 화면 아래로 지나간 장애물은 위쪽에서 다시 재생성 (게이트가 아직 멀리 있을 때만)
+            if (obs.z > 1.15 && state.gateZ < 0.72) {
+              obs.z = -0.15;
+              obs.hit = false;
+              const candidates = [1, 2, 3, 4].filter((l) => l !== state.lane);
+              obs.lane = candidates[Math.floor(Math.random() * candidates.length)];
+              obs.type = Math.random() > 0.5 ? 'log' : 'rock';
+            }
+
+            // 플레이어 카트 위치(z ≈ 0.88)에서 같은 차선 장애물 충돌 감지
+            if (!obs.hit && obs.z >= 0.83 && obs.z <= 0.94 && obs.lane === state.lane) {
+              obs.hit = true;
+              state.stumbleTimer = 0.65;
+              setObstacleNotice('장애물 충돌! 방향키로 통나무와 바위를 피해 보세요.');
+              window.setTimeout(() => setObstacleNotice(''), 1400);
+            }
+          });
+
+          // 게이트 통과 순간 판정!
+          if (state.gateZ >= 1.0) {
+            state.gateZ = 1.0;
+            state.gateTriggered = true;
+            props.onPassGate(state.lane);
+          }
+        }
+      }
+
+      if (state.stumbleTimer > 0) state.stumbleTimer = Math.max(0, state.stumbleTimer - dt);
+      if (state.boostTimer > 0) state.boostTimer = Math.max(0, state.boostTimer - dt);
+
+      // 부드러운 좌우 차선 보간 이동
+      state.visualLane += (state.lane - state.visualLane) * Math.min(1, dt * 16);
+
+      // 트랙 커브(코너링) 계산: 시간에 따라 도로가 부드럽게 좌우로 굽이침
+      const curveOffset = Math.sin(state.trackTime * 0.85) * (W * 0.11);
+
+      // 2. 배경 하늘 및 원경 숲속 풍경 그리기
+      const horizonY = H * 0.25;
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#38BDF8');
+      skyGrad.addColorStop(1, '#BAE6FD');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, horizonY);
+
+      // 구름
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      const cloudShift = (state.trackTime * 18) % W;
+      [0.18, 0.55, 0.85].forEach((ratio, i) => {
+        const cx = ((W * ratio - cloudShift + W) % W);
+        const cy = horizonY * (0.32 + (i % 2) * 0.18);
+        ctx.beginPath();
+        ctx.arc(cx, cy, W * 0.025, 0, Math.PI * 2);
+        ctx.arc(cx + W * 0.02, cy - W * 0.008, W * 0.03, 0, Math.PI * 2);
+        ctx.arc(cx + W * 0.042, cy, W * 0.024, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 원경 산과 숲 실루엣 (커브에 맞춰 패럴랙스 이동)
+      ctx.fillStyle = '#059669';
+      for (let i = -2; i < 14; i++) {
+        const treeX = i * (W * 0.09) + curveOffset * 0.35;
+        const treeH = horizonY * (0.45 + (Math.abs(i) % 3) * 0.12);
+        ctx.beginPath();
+        ctx.moveTo(treeX, horizonY);
+        ctx.lineTo(treeX + W * 0.045, horizonY - treeH);
+        ctx.lineTo(treeX + W * 0.09, horizonY);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 3. 잔디밭 및 원근감 있는 4차선 굽이치는 아스팔트 트랙 그리기
+      const grassGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+      grassGrad.addColorStop(0, '#34D399');
+      grassGrad.addColorStop(1, '#059669');
+      ctx.fillStyle = grassGrad;
+      ctx.fillRect(0, horizonY, W, H - horizonY);
+
+      // 원근 투영 헬퍼 함수 (z: 0 = 지평선, 1 = 화면 맨 아래)
+      const projectPoint = (z, laneFloat) => {
+        const clampedZ = Math.max(0, Math.min(1.15, z));
+        const perspective = Math.pow(clampedZ, 1.35);
+        const y = horizonY + (H - horizonY) * perspective;
+        // 도로 중심 X 좌표 (지평선 쪽은 커브를 따라 휘어짐)
+        const roadCenterX = W * 0.5 + curveOffset * Math.pow(1 - perspective, 1.6);
+        // 도로 전체 폭이 캔버스 좌우 안쪽에 여유 있게 들어오도록 반폭 설정
+        const roadHalfWidth = W * (0.14 + 0.30 * perspective);
+        // 4개 차선(1~4)과 경계선(0.5 ~ 4.5)이 도로 폭(-1 ~ +1) 안에 정확히 4등분 배치되도록 계산
+        const laneNorm = (laneFloat - 2.5) / 2;
+        const x = roadCenterX + (laneNorm * 0.5) * roadHalfWidth * 2;
+        const scale = 0.34 + 0.66 * perspective;
+        return { x, y, roadCenterX, roadHalfWidth, scale };
+      };
+
+      // 아스팔트 도로 폴리곤을 세그먼트 단위로 그려 부드러운 곡선 트랙 표현
+      const segments = 24;
+      for (let s = 0; s < segments; s++) {
+        const z1 = s / segments;
+        const z2 = (s + 1) / segments;
+        const p1 = projectPoint(z1, 2.5);
+        const p2 = projectPoint(z2, 2.5);
+
+        // 연석(빨강/흰색) 교차 패턴
+        const stripePhase = Math.floor((z1 * 12 - state.roadScroll / 60) + 100) % 2 === 0;
+        const curbScale = 1.07;
+
+        // 외곽 연석
+        ctx.fillStyle = stripePhase ? '#EF4444' : '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(p1.roadCenterX - p1.roadHalfWidth * curbScale, p1.y);
+        ctx.lineTo(p1.roadCenterX + p1.roadHalfWidth * curbScale, p1.y);
+        ctx.lineTo(p2.roadCenterX + p2.roadHalfWidth * curbScale, p2.y + 1);
+        ctx.lineTo(p2.roadCenterX - p2.roadHalfWidth * curbScale, p2.y + 1);
+        ctx.closePath();
+        ctx.fill();
+
+        // 아스팔트 노면
+        ctx.fillStyle = stripePhase ? '#334155' : '#3B495E';
+        ctx.beginPath();
+        ctx.moveTo(p1.roadCenterX - p1.roadHalfWidth, p1.y);
+        ctx.lineTo(p1.roadCenterX + p1.roadHalfWidth, p1.y);
+        ctx.lineTo(p2.roadCenterX + p2.roadHalfWidth, p2.y + 1);
+        ctx.lineTo(p2.roadCenterX - p2.roadHalfWidth, p2.y + 1);
+        ctx.closePath();
+        ctx.fill();
+
+        // 현재 조준 중인 차선 하이라이트
+        const targetLane = state.lane;
+        const hlLeft1 = projectPoint(z1, targetLane - 0.5).x;
+        const hlRight1 = projectPoint(z1, targetLane + 0.5).x;
+        const hlLeft2 = projectPoint(z2, targetLane - 0.5).x;
+        // 4개 트랙(1~4차선) 구분 중앙 분리선 (흰색 선명한 점선 + 실선)
+        ctx.strokeStyle = stripePhase ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = Math.max(2, 4 * p2.scale);
+        [1.5, 2.5, 3.5].forEach((dividerLane) => {
+          const d1 = projectPoint(z1, dividerLane);
+          const d2 = projectPoint(z2, dividerLane);
+          ctx.beginPath();
+          ctx.moveTo(d1.x, d1.y);
+          ctx.lineTo(d2.x, d2.y);
+          ctx.stroke();
+        });
+      }
+
+      // 4개 트랙 바닥에 차선 번호(1~4) 표기
+      [1, 2, 3, 4].forEach((laneNum) => {
+        const markPos = projectPoint(0.76, laneNum);
+        const isCurrent = state.lane === laneNum;
+        ctx.save();
+        ctx.fillStyle = isCurrent ? 'rgba(254, 243, 199, 0.95)' : 'rgba(255, 255, 255, 0.45)';
+        ctx.font = `900 ${Math.max(14, Math.round(24 * markPos.scale * (W / 650)))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${laneNum}`, markPos.x, markPos.y);
+        ctx.restore();
+      });
+
+      // 도로 양옆 숲속 나무 오브젝트 (빠르게 스쳐 지나가며 속도감 전달)
+      for (let t = 0; t < 6; t++) {
+        const treeZ = ((t / 6) + (state.roadScroll / 120) / 6) % 1;
+        const leftEdge = projectPoint(treeZ, 0.25);
+        const rightEdge = projectPoint(treeZ, 4.75);
+        const treeSize = 36 * leftEdge.scale * (W / 650);
+
+        [leftEdge.x, rightEdge.x].forEach((tx) => {
+          // 나무 기둥
+          ctx.fillStyle = '#78350F';
+          ctx.fillRect(tx - treeSize * 0.14, leftEdge.y - treeSize * 0.4, treeSize * 0.28, treeSize * 0.4);
+          // 나무 잎
+          ctx.fillStyle = '#065F46';
+          ctx.beginPath();
+          ctx.moveTo(tx, leftEdge.y - treeSize * 1.35);
+          ctx.lineTo(tx - treeSize * 0.55, leftEdge.y - treeSize * 0.35);
+          ctx.lineTo(tx + treeSize * 0.55, leftEdge.y - treeSize * 0.35);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+
+      // 4. 트랙 위 장애물(통나무, 바위) 그리기
+      state.obstacles.forEach((obs) => {
+        if (obs.z < 0.03 || obs.z > 1.05) return;
+        const pos = projectPoint(obs.z, obs.lane);
+        const obsW = pos.roadHalfWidth * 0.36;
+        const obsH = obsW * 0.52;
+
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        if (obs.hit) ctx.globalAlpha = 0.45;
+
+        if (obs.type === 'log') {
+          // 통나무 장애물
+          ctx.fillStyle = '#78350F';
+          ctx.beginPath();
+          ctx.roundRect(-obsW / 2, -obsH, obsW, obsH, obsH * 0.35);
+          ctx.fill();
+          ctx.strokeStyle = '#451A03';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          // 나이테 단면
+          ctx.fillStyle = '#FDE68A';
+          ctx.beginPath();
+          ctx.arc(obsW / 2 - obsH * 0.4, -obsH / 2, obsH * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 바위 장애물
+          ctx.fillStyle = '#64748B';
+          ctx.beginPath();
+          ctx.moveTo(-obsW * 0.45, 0);
+          ctx.lineTo(-obsW * 0.3, -obsH * 0.95);
+          ctx.lineTo(obsW * 0.15, -obsH * 1.1);
+          ctx.lineTo(obsW * 0.48, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      // 5. 다가오는 4차선 퀴즈 정답 게이트 아치 그리기
+      const gateZ = Math.min(0.92, state.gateZ * 0.92);
+      if (gateZ > 0.04) {
+        const gateCenter = projectPoint(gateZ, 2.5);
+        const gateY = gateCenter.y;
+        const gateTotalW = gateCenter.roadHalfWidth * 2;
+        const singleGateW = gateTotalW / 4;
+        const gateH = Math.max(36, 68 * gateCenter.scale * (W / 650));
+
+        // 상단 횡단 아치 빔
+        ctx.fillStyle = '#064E3B';
+        ctx.fillRect(
+          gateCenter.roadCenterX - gateCenter.roadHalfWidth,
+          gateY - gateH - 8 * gateCenter.scale,
+          gateTotalW,
+          8 * gateCenter.scale
+        );
+
+        // 4개 게이트 패널 각각 그리기
+        props.options.forEach((optText, idx) => {
+          const laneNum = idx + 1;
+          const lanePos = projectPoint(gateZ, laneNum);
+          const gx = lanePos.x - singleGateW * 0.46;
+          const gw = singleGateW * 0.92;
+          const gy = gateY - gateH;
+
+          const isTargeted = state.lane === laneNum;
+          const isAnswered = props.selectedLane !== null;
+          const isRightOption = props.correctAnswer === laneNum;
+
+          let fillBg = 'rgba(255, 255, 255, 0.93)';
+          let borderCol = '#059669';
+          let textCol = '#064E3B';
+
+          if (isAnswered) {
+            if (isRightOption) {
+              fillBg = '#10B981';
+              borderCol = '#FFFFFF';
+              textCol = '#FFFFFF';
+            } else if (props.selectedLane === laneNum) {
+              fillBg = '#F59E0B';
+              borderCol = '#FFFFFF';
+              textCol = '#FFFFFF';
+            } else {
+              fillBg = 'rgba(30, 41, 59, 0.75)';
+              borderCol = '#475569';
+              textCol = '#94A3B8';
+            }
+          } else if (isTargeted) {
+            fillBg = '#FEF3C7';
+            borderCol = '#F59E0B';
+            textCol = '#78350F';
+          }
+
+          ctx.save();
+          ctx.fillStyle = fillBg;
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = isTargeted ? 3.5 : 2;
+          ctx.beginPath();
+          ctx.roundRect(gx, gy, gw, gateH, 8 * gateCenter.scale);
+          ctx.fill();
+          ctx.stroke();
+
+          // 게이트 번호 및 보기 텍스트 표시
+          const fontSize = Math.max(10, Math.round(14 * gateCenter.scale * (W / 620)));
+          ctx.fillStyle = textCol;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `800 ${Math.max(9, fontSize - 2)}px sans-serif`;
+          ctx.fillText(`${laneNum}번`, lanePos.x, gy + gateH * 0.28);
+
+          ctx.font = `800 ${fontSize}px sans-serif`;
+          // 긴 보기 텍스트가 게이트 폭을 넘지 않도록 자동 축소
+          const maxTextW = gw * 0.88;
+          ctx.fillText(optText, lanePos.x, gy + gateH * 0.68, maxTextW);
+          ctx.restore();
+        });
+      }
+
+      // 6. 도로 하단 플레이어 레이싱 카트 및 헬멧 드라이버 그리기
+      const kartPos = projectPoint(0.89, state.visualLane);
+      const kartScale = (W / 760) * (state.boostTimer > 0 ? 1.06 : 1.0);
+      const tiltAngle =
+        state.stumbleTimer > 0
+          ? Math.sin(state.stumbleTimer * 35) * 0.22
+          : (state.lane - state.visualLane) * 0.18;
+
+      ctx.save();
+      ctx.translate(kartPos.x, kartPos.y);
+      ctx.rotate(tiltAngle);
+      ctx.scale(kartScale, kartScale);
+
+      // 바닥 그림자
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.4)';
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 46, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 부스터 불꽃 (콤보 1 이상 또는 정답 돌파 시)
+      if (state.boostTimer > 0 || props.combo >= 1) {
+        const flicker = Math.sin(now * 0.04) * 6;
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath();
+        ctx.moveTo(-22, 4);
+        ctx.lineTo(-14, 24 + flicker);
+        ctx.lineTo(-6, 4);
+        ctx.moveTo(6, 4);
+        ctx.lineTo(14, 24 + flicker);
+        ctx.lineTo(22, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.moveTo(-8, 5);
+        ctx.lineTo(0, 28 + flicker);
+        ctx.lineTo(8, 5);
+        ctx.fill();
+      }
+
+      // 좌/우 뒷바퀴
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(-46, -24, 16, 30, 5);
+      ctx.roundRect(30, -24, 16, 30, 5);
+      ctx.fill();
+
+      // 카트 메인 차체
+      ctx.fillStyle = '#059669';
+      ctx.beginPath();
+      ctx.roundRect(-34, -36, 68, 34, 12);
+      ctx.fill();
+
+      // 중앙 레이싱 스트라이프
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.moveTo(-12, -36);
+      ctx.lineTo(12, -36);
+      ctx.lineTo(16, -2);
+      ctx.lineTo(-16, -2);
+      ctx.closePath();
+      ctx.fill();
+
+      // 리어 스포일러
+      ctx.fillStyle = '#10B981';
+      ctx.strokeStyle = '#064E3B';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-32, -48, 64, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // 곰돌이 귀 헬멧 드라이버
+      ctx.fillStyle = '#D97706';
+      ctx.beginPath();
+      ctx.arc(-16, -70, 7, 0, Math.PI * 2);
+      ctx.arc(16, -70, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#F59E0B';
+      ctx.strokeStyle = '#78350F';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, -56, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 고글 밴드
+      ctx.fillStyle = '#064E3B';
+      ctx.fillRect(-20, -61, 40, 7);
+
+      ctx.restore();
+
+      animationFrameId = window.requestAnimationFrame(renderLoop);
+    };
+
+    animationFrameId = window.requestAnimationFrame(renderLoop);
+    return () => window.cancelAnimationFrame(animationFrameId);
+  }, []);
+
+  // 캔버스 위 특정 차선 클릭/터치 시 즉시 해당 차선으로 이동 및 게이트 돌파
+  const handleCanvasClick = (event) => {
+    if (isAnswerLocked) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const clickX = event.clientX - rect.left;
+    const laneClicked = Math.min(4, Math.max(1, Math.floor((clickX / rect.width) * 4) + 1));
+    changeLane(laneClicked);
+    if (!gameStateRef.current.gateTriggered) {
+      gameStateRef.current.gateZ = 1;
+      gameStateRef.current.gateTriggered = true;
+      onSelectLane(laneClicked);
+    }
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full rounded-2xl overflow-hidden border-2 border-emerald-600/40 shadow-md bg-slate-900 select-none"
+    >
+      {/* 상단 실시간 레이싱 계기판 바 */}
+      <div className="bg-emerald-900 text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div className="flex items-center gap-2">
+          <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold">
+            {activeLane}번 차선 주행 중
+          </span>
+          <span className="font-bold text-emerald-100">
+            {obstacleNotice || '통나무·바위 장애물을 피해 정답 게이트를 통과하세요!'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          disabled={isAnswerLocked}
+          onClick={() => setIsPausedForRead((prev) => !prev)}
+          className="px-3 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-100 font-bold text-xs border border-emerald-600 transition-colors disabled:opacity-50"
+        >
+          {isPausedForRead ? '주행 재개' : '잠시 정지'}
+        </button>
+      </div>
+
+      {/* 실시간 60fps 3D 원근 서킷 캔버스 */}
+      <canvas
+        ref={canvasRef}
+        onClick={handleCanvasClick}
+        className="w-full block cursor-pointer"
+        aria-label="숲속 상식 레이싱 트랙 화면"
+      />
+
+      {/* 키보드 및 모바일 터치용 하단 레이싱 컨트롤 패드 */}
+      <div className="bg-slate-800 px-3 py-2.5 flex items-center justify-between gap-2 border-t border-slate-700">
+        <button
+          type="button"
+          disabled={isAnswerLocked}
+          onClick={() => changeLane(activeLane - 1)}
+          className="flex-1 min-h-[48px] rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-emerald-600 text-white font-extrabold text-sm sm:text-base transition-colors disabled:opacity-50"
+        >
+          ← 왼쪽 회피
+        </button>
+
+        <button
+          type="button"
+          disabled={isAnswerLocked}
+          onClick={() => {
+            if (!gameStateRef.current.gateTriggered) {
+              gameStateRef.current.gateZ = 1;
+              gameStateRef.current.gateTriggered = true;
+              onPassGate(activeLane);
+            }
+          }}
+          className="flex-[1.35] min-h-[48px] rounded-xl bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-extrabold text-sm sm:text-base shadow-sm transition-colors disabled:opacity-50"
+        >
+          {activeLane}번 게이트 부스터 돌파!
+        </button>
+
+        <button
+          type="button"
+          disabled={isAnswerLocked}
+          onClick={() => changeLane(activeLane + 1)}
+          className="flex-1 min-h-[48px] rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-emerald-600 text-white font-extrabold text-sm sm:text-base transition-colors disabled:opacity-50"
+        >
+          오른쪽 회피 →
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 5. 재사용 가능한 공통 UI 컴포넌트
+// ============================================================================
+
+/**
+ * 공통 상단 바 (FR-001)
+ */
+function Header({ bestScore, bestCombo, onLogoClick }) {
+  return (
+    <header className="w-full bg-white border-b border-emerald-100 shadow-sm sticky top-0 z-10">
+      <div className="max-w-5xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onLogoClick}
+          className="flex items-center gap-2.5 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 p-1 -ml-1 transition-colors hover:opacity-90"
+        >
+          <ForestLogoIcon className="w-9 h-9 shrink-0" />
+          <span className="text-lg sm:text-xl font-extrabold text-emerald-900 tracking-tight">
+            숲속 상식 탐험 퀴즈
+          </span>
+        </button>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+            <span className="text-xs sm:text-sm font-medium text-slate-600">최고 점수</span>
+            <span className="text-sm sm:text-base font-bold text-emerald-800">
+              {bestScore}점
+            </span>
+          </div>
+          <div className="bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+            <span className="text-xs sm:text-sm font-medium text-slate-600">최고 콤보</span>
+            <span className="text-sm sm:text-base font-bold text-amber-700">
+              {bestCombo}연속
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/**
+ * 주제 선택 카드 (FR-002)
+ */
+function CategoryCard({ category, isSelected, onSelect }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(category.id)}
+      aria-pressed={isSelected}
+      className={`w-full text-left p-5 sm:p-6 rounded-2xl border-2 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 flex flex-col justify-between min-h-[164px] ${
+        isSelected
+          ? 'border-emerald-600 bg-emerald-100/70 shadow-md'
+          : 'border-emerald-100 bg-white hover:border-emerald-300 hover:bg-emerald-50/40 shadow-sm'
+      }`}
+    >
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <div
+            className={`p-3 rounded-xl ${
+              isSelected
+                ? 'bg-emerald-600 text-white'
+                : 'bg-emerald-50 text-emerald-700'
+            }`}
+          >
+            <CategoryIcon categoryId={category.id} className="w-7 h-7" />
+          </div>
+          <span
+            className={`text-xs font-bold px-3 py-1 rounded-full ${
+              isSelected
+                ? 'bg-emerald-700 text-white'
+                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            }`}
+          >
+            총 {category.questionCount}문제
+          </span>
+        </div>
+
+        <h2 className="text-xl font-extrabold text-emerald-900 mb-1.5">
+          {category.title}
+        </h2>
+        <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+          {category.description}
+        </p>
+      </div>
+
+      <div className="mt-4 pt-3 border-t border-emerald-100/80 flex items-center justify-between">
+        <span
+          className={`text-sm font-bold ${
+            isSelected ? 'text-emerald-800' : 'text-slate-500'
+          }`}
+        >
+          {isSelected ? '선택된 레이싱 코스' : '이 코스로 출전하기'}
+        </span>
+        <span
+          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+            isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'
+          }`}
+          aria-hidden="true"
+        >
+          {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+        </span>
+      </div>
+    </button>
+  );
+}
+
+/**
+ * 진행률 표시 바 (FR-003)
+ */
+function ProgressBar({ current, total }) {
+  const percentage = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
+
+  return (
+    <div className="w-full">
+      <div className="flex justify-between items-center text-xs font-semibold text-slate-600 mb-1.5">
+        <span>탐험 진행률</span>
+        <span>{percentage}% 완료</span>
+      </div>
+      <div
+        className="w-full h-3 bg-emerald-100 rounded-full overflow-hidden"
+        role="progressbar"
+        aria-valuenow={percentage}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="h-full bg-emerald-600 rounded-full transition-all duration-300 ease-out"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 보기 선택 버튼 (FR-003, FR-005)
+ */
+function AnswerButton({
+  number,
+  text,
+  isSelected,
+  isCorrectAnswer,
+  isAnswered,
+  isLocked,
+  onSelect
+}) {
+  // 상태에 따른 색상 및 텍스트 라벨 결정 (색상 + 텍스트 병행 표기)
+  let containerStyle =
+    'bg-white border-emerald-200 text-slate-800 hover:border-emerald-500 hover:bg-emerald-50/70 shadow-sm';
+  let badgeStyle = 'bg-emerald-100 text-emerald-800';
+  let statusText = null;
+
+  if (isAnswered) {
+    if (isCorrectAnswer) {
+      // 정답 보기 (사용자가 골랐든 안 골랐든 정답 위치는 초록색으로 안내)
+      containerStyle = 'bg-emerald-100 border-emerald-600 text-emerald-900 shadow-sm';
+      badgeStyle = 'bg-emerald-600 text-white';
+      statusText = '정답';
+    } else if (isSelected) {
+      // 사용자가 선택한 오답 보기 (주황색 강조)
+      containerStyle = 'bg-amber-100 border-amber-500 text-amber-900 shadow-sm';
+      badgeStyle = 'bg-amber-600 text-white';
+      statusText = '선택한 오답';
+    } else {
+      // 선택되지 않은 나머지 보기
+      containerStyle = 'bg-white/70 border-slate-200 text-slate-400';
+      badgeStyle = 'bg-slate-100 text-slate-400';
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={isLocked}
+      onClick={() => onSelect(number)}
+      className={`w-full min-h-[56px] p-4 rounded-xl border-2 text-left transition-colors duration-150 flex items-center justify-between gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${containerStyle} ${
+        isLocked ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]'
+      }`}
+    >
+      <div className="flex items-center gap-3.5">
+        <span
+          className={`w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-sm shrink-0 ${badgeStyle}`}
+        >
+          {number}
+        </span>
+        <span className="text-base sm:text-lg font-bold leading-snug">{text}</span>
+      </div>
+
+      {statusText && (
+        <span
+          className={`text-xs sm:text-sm font-extrabold px-2.5 py-1 rounded-lg shrink-0 ${
+            isCorrectAnswer
+              ? 'bg-emerald-700 text-white'
+              : 'bg-amber-700 text-white'
+          }`}
+        >
+          {statusText}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
+ * 문제 카드 컴포넌트 (FR-003, FR-004)
+ */
+function QuestionCard({
+  question,
+  showHint,
+  onToggleHint,
+  isReviewMode
+}) {
+  return (
+    <div className="bg-white rounded-2xl p-5 sm:p-7 shadow-md border border-emerald-100 relative overflow-hidden">
+      <div className="absolute -right-4 -bottom-4">
+        <LeafDecoration />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 relative z-10">
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-xs font-bold px-3 py-1 rounded-full border ${getDifficultyBadgeStyle(
+              question.difficulty
+            )}`}
+          >
+            난이도: {question.difficulty}
+          </span>
+          {isReviewMode && (
+            <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              원래 주제: {question.category}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleHint}
+          aria-expanded={showHint}
+          className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm flex items-center gap-1.5 shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+        >
+          <LightbulbIcon className="w-4 h-4" />
+          <span>{showHint ? '힌트 숨기기' : '힌트 보기'}</span>
+        </button>
+      </div>
+
+      <h2 className="text-xl sm:text-2xl font-extrabold text-emerald-950 leading-relaxed mb-4 relative z-10">
+        {question.question}
+      </h2>
+
+      {showHint && (
+        <div
+          className="mt-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm sm:text-base font-medium leading-relaxed relative z-10"
+          role="region"
+          aria-label="문제 힌트"
+        >
+          <span className="font-extrabold text-amber-800 mr-1.5">힌트 안내:</span>
+          {question.hint}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 결과 요약 통계 카드
+ */
+function ScoreCard({ label, value, highlight = false, tone = 'emerald' }) {
+  const toneClasses =
+    tone === 'amber'
+      ? 'bg-amber-50 border-amber-200 text-amber-800'
+      : highlight
+      ? 'bg-emerald-100/80 border-emerald-300 text-emerald-900'
+      : 'bg-emerald-50/70 border-emerald-100 text-emerald-900';
+
+  return (
+    <div className={`p-4 rounded-2xl border ${toneClasses} text-center`}>
+      <div className="text-xs sm:text-sm font-semibold text-slate-600 mb-1">
+        {label}
+      </div>
+      <div className="text-xl sm:text-2xl font-extrabold">{value}</div>
+    </div>
+  );
+}
+
+/**
+ * 커스텀 중도 종료 확인 모달 (window.confirm 대체 - 예외 처리 10.4)
+ */
+function QuitConfirmModal({ isOpen, onConfirm, onCancel }) {
+  const cancelBtnRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen && cancelBtnRef.current) {
+      cancelBtnRef.current.focus();
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="quit-modal-title"
+      aria-describedby="quit-modal-desc"
+    >
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-emerald-100">
+        <h3
+          id="quit-modal-title"
+          className="text-lg sm:text-xl font-extrabold text-emerald-900 mb-2"
+        >
+          탐험을 종료할까요?
+        </h3>
+        <p
+          id="quit-modal-desc"
+          className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6"
+        >
+          이번 판의 점수는 저장되지 않습니다. 이미 기록된 오답은 유지됩니다.
+        </p>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button
+            ref={cancelBtnRef}
+            type="button"
+            onClick={onCancel}
+            className="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-emerald-200 bg-white hover:bg-emerald-50 text-emerald-900 font-bold text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            계속 탐험하기
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+          >
+            탐험 종료하기
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 6. 화면별 페이지 컴포넌트 (S01 ~ S05)
+// ============================================================================
+
+/**
+ * S01: 시작 화면 (Home)
+ */
+function HomeScreen({
+  selectedCategory,
+  onSelectCategory,
+  onStartQuiz,
+  onStartReview,
+  wrongCount
+}) {
+  return (
+    <main className="max-w-5xl mx-auto px-4 py-8 sm:py-12">
+      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+        <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold mb-3">
+          즐거운 상식 지식 레이싱
+        </span>
+        <h1 className="text-2xl sm:text-4xl font-extrabold text-emerald-900 tracking-tight mb-3">
+          어떤 숲속 트랙을 달릴까요?
+        </h1>
+        <p className="text-base sm:text-lg text-slate-600">
+          출전하고 싶은 레이싱 주제를 선택해 주세요.
+        </p>
+      </div>
+
+      {/* 주제 선택 카드 3개 (모바일 세로, 데스크톱 가로 3열 배치) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-10">
+        {CATEGORIES.map((category) => (
+          <CategoryCard
+            key={category.id}
+            category={category}
+            isSelected={selectedCategory === category.id}
+            onSelect={onSelectCategory}
+          />
+        ))}
+      </div>
+
+      {/* 하단 주요 실행 버튼 영역 */}
+      <div className="max-w-md mx-auto flex flex-col gap-3.5">
+        <button
+          type="button"
+          disabled={!selectedCategory}
+          onClick={onStartQuiz}
+          className={`w-full min-h-[54px] px-6 py-3.5 rounded-xl font-extrabold text-lg transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-600 ${
+            selectedCategory
+              ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-md'
+              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+          }`}
+        >
+          {selectedCategory
+            ? `${selectedCategory} 레이싱 출발하기`
+            : '레이싱 코스를 먼저 선택해 주세요'}
+        </button>
+
+        <button
+          type="button"
+          onClick={onStartReview}
+          className="w-full min-h-[52px] px-6 py-3 rounded-xl bg-white hover:bg-amber-50 border-2 border-amber-400 text-amber-900 font-bold text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+        >
+          오답 노트 다시 풀기 ({wrongCount}문제)
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * S02 & S04: 퀴즈 풀이 화면 (일반 퀴즈 및 오답 복습 공용)
+ */
+function QuizScreen({
+  mode,
+  categoryTitle,
+  questions,
+  currentIndex,
+  score,
+  combo,
+  correctCount,
+  showHint,
+  selectedAnswer,
+  isAnswerLocked,
+  onToggleHint,
+  onSelectAnswer,
+  onRequestQuit
+}) {
+  const currentQuestion = questions[currentIndex];
+  const totalQuestions = questions.length;
+  const isReviewMode = mode === 'review';
+
+  if (!currentQuestion) return null;
+
+  // 답변을 완료한 문제 수 기준으로 진행률 계산
+  const completedCount = selectedAnswer !== null ? currentIndex + 1 : currentIndex;
+  const isAnswered = selectedAnswer !== null;
+  const isCorrect = isAnswered && selectedAnswer === currentQuestion.answer;
+  const correctAnswerText = currentQuestion.options[currentQuestion.answer - 1];
+
+  return (
+    <main className="max-w-3xl mx-auto px-4 pt-6 pb-8 sm:pt-8">
+      {/* 상단 레이싱 상태 및 진행률 바 */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 mb-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {isReviewMode ? (
+              <span className="px-3 py-1 rounded-lg bg-amber-100 text-amber-900 font-extrabold text-xs sm:text-sm">
+                오답 복습 그랑프리
+              </span>
+            ) : (
+              <span className="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-extrabold text-xs sm:text-sm">
+                트랙: {categoryTitle}
+              </span>
+            )}
+            <span className="text-sm sm:text-base font-extrabold text-slate-700">
+              구간 {currentIndex + 1} / {totalQuestions}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="text-sm sm:text-base font-bold text-slate-700">
+              점수: <span className="text-emerald-700 font-extrabold">{score}점</span>
+            </div>
+            <div className="text-sm sm:text-base font-bold text-slate-700">
+              부스터:{' '}
+              <span
+                className={`font-extrabold ${
+                  combo > 0 ? 'text-amber-600' : 'text-slate-500'
+                }`}
+              >
+                {combo}연속
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <ProgressBar current={completedCount} total={totalQuestions} />
+      </div>
+
+      {/* 문제 카드 영역 (게이트에 도달하기 전에 문제를 읽고 힌트 확인) */}
+      <div className="mb-4">
+        <QuestionCard
+          question={currentQuestion}
+          showHint={showHint}
+          onToggleHint={onToggleHint}
+          isReviewMode={isReviewMode}
+        />
+      </div>
+
+      {/* 4차선 아케이드 레이싱 게이트 돌파 트랙 */}
+      <div className="mb-4">
+        <ArcadeGateRacingTrack
+          options={currentQuestion.options}
+          correctAnswer={currentQuestion.answer}
+          selectedLane={selectedAnswer}
+          onSelectLane={onSelectAnswer}
+          onPassGate={onSelectAnswer}
+          isAnswerLocked={isAnswerLocked}
+          combo={combo}
+          currentIndex={currentIndex}
+          totalQuestions={totalQuestions}
+        />
+      </div>
+
+      {/* 정답/오답 피드백 안내 영역 (스크린리더 aria-live 지원) */}
+      <div aria-live="polite" className="min-h-[64px] mb-4">
+        {isAnswered && (
+          <div
+            className={`p-4 rounded-2xl border-2 flex items-start gap-3 ${
+              isCorrect
+                ? 'bg-emerald-100 border-emerald-500 text-emerald-900'
+                : 'bg-amber-100 border-amber-500 text-amber-900'
+            }`}
+          >
+            {isCorrect ? (
+              <CheckCircleIcon className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircleIcon className="w-6 h-6 text-amber-700 shrink-0 mt-0.5" />
+            )}
+            <div>
+              <p className="font-extrabold text-base sm:text-lg">
+                {isCorrect
+                  ? '정답 게이트 통과! 부스터가 가속됩니다.'
+                  : `아쉬워요! 정답은 ${currentQuestion.answer}번 '${correctAnswerText}' 게이트입니다.`}
+              </p>
+              <p className="text-xs sm:text-sm mt-1 opacity-90">
+                {currentQuestion.explanation}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 하단 영역: 처음 화면으로 돌아가기 */}
+      <div className="flex justify-between items-center pt-1">
+        <span className="hidden sm:inline text-xs text-slate-500">
+          키보드 좌/우 화살표(← →)로 차선을 이동하고 Space 또는 1~4 키로 게이트를 통과하세요.
+        </span>
+        <button
+          type="button"
+          onClick={onRequestQuit}
+          className="w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-sm sm:text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+        >
+          처음 화면으로 돌아가기
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * S03: 일반 퀴즈 탐험 결과 화면
+ */
+function ResultScreen({
+  category,
+  score,
+  correctCount,
+  wrongCount,
+  maxCombo,
+  isNewBestScore,
+  isNewBestCombo,
+  totalWrongNoteCount,
+  onRetryCategory,
+  onStartReview,
+  onGoHome
+}) {
+  const totalQuestions = correctCount + wrongCount;
+  const accuracy =
+    totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+  const encouragement = getEncouragementMessage(score);
+  const hasNewRecord = isNewBestScore || isNewBestCombo;
+
+  return (
+    <main className="max-w-3xl mx-auto px-4 py-8 sm:py-10">
+      <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-md border border-emerald-100 text-center">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 mb-4">
+          <ForestLogoIcon className="w-12 h-12" />
+        </div>
+
+        <div className="text-sm font-bold text-emerald-700 mb-1">
+          레이싱 완주 코스: {category} (최종 주행 거리 {accuracy}%)
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-900 mb-3">
+          {encouragement}
+        </h1>
+
+        {hasNewRecord && (
+          <div className="inline-block px-4 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-sm mb-6">
+            새로운 코스 최고 기록을 달성했습니다!
+          </div>
+        )}
+
+        {/* 결과 요약 그리드 */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 my-6">
+          <ScoreCard label="이번 판 점수" value={`${score}점`} highlight />
+          <ScoreCard label="정답률" value={`${accuracy}%`} />
+          <ScoreCard
+            label="이번 판 최고 콤보"
+            value={`${maxCombo}연속`}
+            tone="amber"
+          />
+          <ScoreCard label="정답 개수" value={`${correctCount}문제`} />
+          <ScoreCard label="오답 개수" value={`${wrongCount}문제`} />
+          <ScoreCard
+            label="누적 오답 노트"
+            value={`${totalWrongNoteCount}문제`}
+          />
+        </div>
+
+        {/* 하단 버튼 영역 */}
+        <div className="flex flex-col sm:flex-row gap-3 mt-8">
+          <button
+            type="button"
+            onClick={onRetryCategory}
+            className="w-full min-h-[52px] px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            다시 도전하기
+          </button>
+
+          <button
+            type="button"
+            onClick={onStartReview}
+            className="w-full min-h-[52px] px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-base shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+          >
+            오답 노트 다시 풀기 ({totalWrongNoteCount}문제)
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="w-full min-h-[48px] mt-3 px-5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+        >
+          첫 화면으로 돌아가기
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * S05: 오답 복습 결과 화면 (및 오답이 비어 있을 때의 안내 화면 포함)
+ */
+function ReviewResultScreen({
+  reviewedCount,
+  solvedCount,
+  stillWrongCount,
+  remainingWrongCount,
+  isEmptyStart,
+  onRetryRemaining,
+  onGoHome
+}) {
+  // 오답 노트가 비어있는 상태로 진입한 경우 (FR-010)
+  if (isEmptyStart) {
+    return (
+      <main className="max-w-2xl mx-auto px-4 py-12">
+        <div className="bg-white rounded-2xl p-8 shadow-md border border-emerald-100 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 mb-4">
+            <CheckCircleIcon className="w-9 h-9" />
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-emerald-900 mb-3">
+            틀린 문제가 없어요. 새로운 탐험에 도전해 보세요!
+          </h1>
+          <p className="text-slate-600 text-sm sm:text-base mb-8">
+            현재 오답 노트에 저장된 문제가 없습니다. 원하는 주제를 선택해 퀴즈를 풀어보세요.
+          </p>
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="w-full sm:w-auto min-w-[220px] min-h-[52px] px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            시작 화면으로 돌아가기
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const reviewAccuracy =
+    reviewedCount > 0 ? Math.round((solvedCount / reviewedCount) * 100) : 0;
+
+  return (
+    <main className="max-w-3xl mx-auto px-4 py-8 sm:py-10">
+      <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-md border border-emerald-100 text-center">
+        <span className="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs sm:text-sm font-bold mb-3">
+          오답 복습 완료
+        </span>
+
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-900 mb-2">
+          {remainingWrongCount === 0
+            ? '모든 오답을 해결했어요.'
+            : '오답 복습을 마쳤습니다!'}
+        </h1>
+        <p className="text-slate-600 text-sm sm:text-base mb-6">
+          {remainingWrongCount === 0
+            ? '오답 노트의 모든 문제를 완벽하게 정복했습니다.'
+            : '다시 틀린 문제는 오답 노트에 남아 언제든 다시 복습할 수 있습니다.'}
+        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 my-6">
+          <ScoreCard label="복습한 문제 수" value={`${reviewedCount}문제`} />
+          <ScoreCard
+            label="해결한 오답 문제"
+            value={`${solvedCount}문제`}
+            highlight
+          />
+          <ScoreCard
+            label="다시 틀린 문제"
+            value={`${stillWrongCount}문제`}
+            tone="amber"
+          />
+          <ScoreCard
+            label="남아 있는 전체 오답"
+            value={`${remainingWrongCount}문제`}
+          />
+          <ScoreCard label="복습 정답률" value={`${reviewAccuracy}%`} />
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3 mt-8">
+          {remainingWrongCount > 0 && (
+            <button
+              type="button"
+              onClick={onRetryRemaining}
+              className="w-full min-h-[52px] px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-base shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+            >
+              남은 오답 다시 풀기 ({remainingWrongCount}문제)
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="w-full min-h-[52px] px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            첫 화면으로 돌아가기
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+// ============================================================================
+// 7. 메인 애플리케이션 컴포넌트 (App)
+// ============================================================================
+export default function App() {
+  // 초기 저장 데이터 로드
+  const initialStorage = useRef(loadInitialStorageData()).current;
+
+  // PRD 8항목에 정의된 핵심 상태 변수
+  const [screen, setScreen] = useState('home'); // 'home' | 'quiz' | 'result' | 'reviewResult'
+  const [mode, setMode] = useState('normal'); // 'normal' | 'review'
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [activeQuestions, setActiveQuestions] = useState([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [wrongCount, setWrongCount] = useState(0);
+  const [showHint, setShowHint] = useState(false);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [isAnswerLocked, setIsAnswerLocked] = useState(false);
+
+  // 영구 저장 기록 상태
+  const [bestScore, setBestScore] = useState(initialStorage.bestScore);
+  const [bestCombo, setBestCombo] = useState(initialStorage.bestCombo);
+  const [wrongAnswers, setWrongAnswers] = useState(initialStorage.wrongAnswers);
+
+  // 결과 화면 보조 상태
+  const [recordFlags, setRecordFlags] = useState({
+    isNewBestScore: false,
+    isNewBestCombo: false
+  });
+  const [isEmptyReviewStart, setIsEmptyReviewStart] = useState(false);
+  const [isQuitModalOpen, setIsQuitModalOpen] = useState(false);
+
+  // 중복 클릭 방지 및 자동 전환 타이머 관리를 위한 useRef
+  const answerLockRef = useRef(false);
+  const transitionTimerRef = useRef(null);
+
+  /**
+   * 실행 중인 자동 전환 타이머를 안전하게 해제합니다.
+   */
+  const clearTransitionTimer = useCallback(() => {
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+  }, []);
+
+  // 컴포넌트 언마운트 시 타이머 정리
+  useEffect(() => {
+    return () => {
+      clearTransitionTimer();
+    };
+  }, [clearTransitionTimer]);
+
+  /**
+   * 일반 퀴즈 시작 (S01 -> S02)
+   */
+  const handleStartNormalQuiz = useCallback(
+    (categoryOverride = null) => {
+      const targetCategory = categoryOverride || selectedCategory;
+      if (!targetCategory) return;
+
+      clearTransitionTimer();
+      answerLockRef.current = false;
+
+      // 선택한 주제의 10문제를 데이터 순서대로 추출
+      const categoryQuestions = QUIZ_QUESTIONS.filter(
+        (q) => q.category === targetCategory
+      );
+
+      setMode('normal');
+      setSelectedCategory(targetCategory);
+      setActiveQuestions(categoryQuestions);
+      setCurrentQuestionIndex(0);
+      setScore(0);
+      setCombo(0);
+      setMaxCombo(0);
+      setCorrectCount(0);
+      setWrongCount(0);
+      setShowHint(false);
+      setSelectedAnswer(null);
+      setIsAnswerLocked(false);
+      setRecordFlags({ isNewBestScore: false, isNewBestCombo: false });
+      setScreen('quiz');
+    },
+    [selectedCategory, clearTransitionTimer]
+  );
+
+  /**
+   * 오답 복습 모드 시작 (S01/S03/S05 -> S04 또는 비어있을 시 S05 안내)
+   */
+  const handleStartReviewQuiz = useCallback(() => {
+    clearTransitionTimer();
+    answerLockRef.current = false;
+
+    // 저장된 오답 ID 순서대로 문제 복사본 생성 (복습 중 삭제되어도 순서 유지)
+    const reviewQuestions = wrongAnswers
+      .map((id) => QUIZ_QUESTIONS.find((q) => q.id === id))
+      .filter(Boolean);
+
+    if (reviewQuestions.length === 0) {
+      setMode('review');
+      setIsEmptyReviewStart(true);
+      setScreen('reviewResult');
+      return;
+    }
+
+    setMode('review');
+    setIsEmptyReviewStart(false);
+    setActiveQuestions(reviewQuestions);
+    setCurrentQuestionIndex(0);
+    setScore(0);
+    setCombo(0);
+    setMaxCombo(0);
+    setCorrectCount(0);
+    setWrongCount(0);
+    setShowHint(false);
+    setSelectedAnswer(null);
+    setIsAnswerLocked(false);
+    setScreen('quiz');
+  }, [wrongAnswers, clearTransitionTimer]);
+
+  /**
+   * 답안 선택 처리 및 1초 후 자동 다음 문제 전환 (FR-005, FR-006, FR-008, FR-009)
+   */
+  const handleSelectAnswer = useCallback(
+    (optionNumber) => {
+      // useRef 기반 즉시 잠금으로 빠른 연속 클릭 차단
+      if (answerLockRef.current || isAnswerLocked) return;
+      const currentQuestion = activeQuestions[currentQuestionIndex];
+      if (!currentQuestion) return;
+
+      answerLockRef.current = true;
+      setIsAnswerLocked(true);
+      setSelectedAnswer(optionNumber);
+
+      const isCorrect = optionNumber === currentQuestion.answer;
+
+      // 비동기 상태 업데이트 누락 방지를 위해 최신 값을 직접 계산
+      const nextScore = isCorrect ? score + 10 : score;
+      const nextCombo = isCorrect ? combo + 1 : 0;
+      const nextMaxCombo = isCorrect ? Math.max(maxCombo, nextCombo) : maxCombo;
+      const nextCorrectCount = isCorrect ? correctCount + 1 : correctCount;
+      const nextWrongCount = isCorrect ? wrongCount : wrongCount + 1;
+
+      setScore(nextScore);
+      setCombo(nextCombo);
+      setMaxCombo(nextMaxCombo);
+      setCorrectCount(nextCorrectCount);
+      setWrongCount(nextWrongCount);
+
+      // 오답 노트 동기화 규칙
+      if (mode === 'normal') {
+        if (!isCorrect) {
+          // 일반 모드에서 틀리면 중복 없이 오답 노트에 추가
+          setWrongAnswers((prev) => {
+            if (prev.includes(currentQuestion.id)) return prev;
+            const updated = [...prev, currentQuestion.id];
+            safeSetItem(STORAGE_KEYS.WRONG_ANSWERS, JSON.stringify(updated));
+            return updated;
+          });
+        }
+        // 일반 모드에서 맞히더라도 기존 오답 노트에서 자동 삭제하지 않음
+      } else if (mode === 'review') {
+        if (isCorrect) {
+          // 복습 모드에서 맞히면 오답 노트에서 즉시 삭제
+          setWrongAnswers((prev) => {
+            const updated = prev.filter((id) => id !== currentQuestion.id);
+            safeSetItem(STORAGE_KEYS.WRONG_ANSWERS, JSON.stringify(updated));
+            return updated;
+          });
+        }
+      }
+
+      // 1초(1,000ms) 후 다음 문제 또는 결과 화면으로 자동 이동
+      clearTransitionTimer();
+      transitionTimerRef.current = window.setTimeout(() => {
+        const isLastQuestion = currentQuestionIndex + 1 >= activeQuestions.length;
+
+        if (!isLastQuestion) {
+          setCurrentQuestionIndex((prevIdx) => prevIdx + 1);
+          setShowHint(false);
+          setSelectedAnswer(null);
+          setIsAnswerLocked(false);
+          answerLockRef.current = false;
+        } else {
+          // 마지막 문제 완료 처리
+          answerLockRef.current = false;
+          setIsAnswerLocked(false);
+
+          if (mode === 'normal') {
+            // 일반 퀴즈 정상 완료 시에만 최고 기록 비교 및 갱신
+            let newBestScoreFlag = false;
+            let newBestComboFlag = false;
+
+            if (nextScore > bestScore) {
+              setBestScore(nextScore);
+              safeSetItem(STORAGE_KEYS.BEST_SCORE, String(nextScore));
+              newBestScoreFlag = true;
+            }
+
+            if (nextMaxCombo > bestCombo) {
+              setBestCombo(nextMaxCombo);
+              safeSetItem(STORAGE_KEYS.BEST_COMBO, String(nextMaxCombo));
+              newBestComboFlag = true;
+            }
+
+            setRecordFlags({
+              isNewBestScore: newBestScoreFlag,
+              isNewBestCombo: newBestComboFlag
+            });
+            setScreen('result');
+          } else {
+            // 오답 복습 완료 시에는 전체 최고 기록을 변경하지 않음
+            setScreen('reviewResult');
+          }
+        }
+      }, 1000);
+    },
+    [
+      isAnswerLocked,
+      activeQuestions,
+      currentQuestionIndex,
+      score,
+      combo,
+      maxCombo,
+      correctCount,
+      wrongCount,
+      mode,
+      bestScore,
+      bestCombo,
+      clearTransitionTimer
+    ]
+  );
+
+  /**
+   * 퀴즈 진행 중 홈으로 이동 요청 처리 (예외 처리 10.4)
+   */
+  const handleRequestGoHome = useCallback(() => {
+    if (screen === 'quiz') {
+      setIsQuitModalOpen(true);
+      return;
+    }
+    clearTransitionTimer();
+    answerLockRef.current = false;
+    setScreen('home');
+  }, [screen, clearTransitionTimer]);
+
+  /**
+   * 중도 종료 확인 시 초기화 후 홈으로 이동
+   */
+  const handleConfirmQuit = useCallback(() => {
+    clearTransitionTimer();
+    answerLockRef.current = false;
+    setIsQuitModalOpen(false);
+    setActiveQuestions([]);
+    setCurrentQuestionIndex(0);
+    setScore(0);
+    setCombo(0);
+    setMaxCombo(0);
+    setCorrectCount(0);
+    setWrongCount(0);
+    setShowHint(false);
+    setSelectedAnswer(null);
+    setIsAnswerLocked(false);
+    setScreen('home');
+  }, [clearTransitionTimer]);
+
+  return (
+    <div className="min-h-screen bg-emerald-50 text-slate-800 flex flex-col selection:bg-emerald-200 selection:text-emerald-900">
+      {/* 공통 상단 바 (FR-001) */}
+      <Header
+        bestScore={bestScore}
+        bestCombo={bestCombo}
+        onLogoClick={handleRequestGoHome}
+      />
+
+      {/* 현재 화면 상태에 따른 뷰 렌더링 */}
+      <div className="flex-1">
+        {screen === 'home' && (
+          <HomeScreen
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            onStartQuiz={() => handleStartNormalQuiz()}
+            onStartReview={handleStartReviewQuiz}
+            wrongCount={wrongAnswers.length}
+          />
+        )}
+
+        {screen === 'quiz' && (
+          <QuizScreen
+            mode={mode}
+            categoryTitle={selectedCategory}
+            questions={activeQuestions}
+            currentIndex={currentQuestionIndex}
+            score={score}
+            combo={combo}
+            correctCount={correctCount}
+            showHint={showHint}
+            selectedAnswer={selectedAnswer}
+            isAnswerLocked={isAnswerLocked}
+            onToggleHint={() => setShowHint((prev) => !prev)}
+            onSelectAnswer={handleSelectAnswer}
+            onRequestQuit={handleRequestGoHome}
+          />
+        )}
+
+        {screen === 'result' && (
+          <ResultScreen
+            category={selectedCategory}
+            score={score}
+            correctCount={correctCount}
+            wrongCount={wrongCount}
+            maxCombo={maxCombo}
+            isNewBestScore={recordFlags.isNewBestScore}
+            isNewBestCombo={recordFlags.isNewBestCombo}
+            totalWrongNoteCount={wrongAnswers.length}
+            onRetryCategory={() => handleStartNormalQuiz(selectedCategory)}
+            onStartReview={handleStartReviewQuiz}
+            onGoHome={() => setScreen('home')}
+          />
+        )}
+
+        {screen === 'reviewResult' && (
+          <ReviewResultScreen
+            reviewedCount={activeQuestions.length}
+            solvedCount={correctCount}
+            stillWrongCount={wrongCount}
+            remainingWrongCount={wrongAnswers.length}
+            isEmptyStart={isEmptyReviewStart}
+            onRetryRemaining={handleStartReviewQuiz}
+            onGoHome={() => setScreen('home')}
+          />
+        )}
+      </div>
+
+      {/* 중도 종료 확인 모달 */}
+      <QuitConfirmModal
+        isOpen={isQuitModalOpen}
+        onConfirm={handleConfirmQuit}
+        onCancel={() => setIsQuitModalOpen(false)}
+      />
+    </div>
+  );
+}
